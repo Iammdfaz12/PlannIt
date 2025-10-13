@@ -29,7 +29,7 @@ export const SignIn = () => {
     },
   };
 
-  const handleLogin = async (event) => {
+  const handleLogin = async () => {
     if (!email || !password) {
       setErrorMessage("Please enter both email and password.");
       setTimeout(() => {
