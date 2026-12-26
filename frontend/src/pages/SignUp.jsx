@@ -1,10 +1,19 @@
 import { createUserWithEmailAndPassword } from "firebase/auth";
 import { doc, setDoc } from "firebase/firestore";
 import { motion } from "framer-motion";
-import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import signup from "../assets/images/signup_img.png";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import signup from "../assets/images/signup_img.webp";
 import { auth, db } from "../services/FirebaseConfig";
+
+const SIGN_UP_ERRORS = {
+  "auth/email-already-in-use":
+    "This email is already in use. Please use another email or login with this email.",
+  "auth/weak-password": "Password should be at least 6 characters long.",
+  "auth/invalid-email": "Please enter a valid email address.",
+  "auth/network-request-failed":
+    "Could not connect. Please check your internet connection.",
+};
 
 export const SignUp = () => {
   const [name, setName] = useState("");
@@ -12,7 +21,6 @@ export const SignUp = () => {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
-  const navigate = useNavigate();
   // Animations
   const leftVariant = {
     hidden: { x: "-100vw", opacity: 0 },
@@ -32,7 +40,9 @@ export const SignUp = () => {
     },
   };
 
-  const handleSignUp = async () => {
+  const handleSignUp = async (event) => {
+    event.preventDefault();
+    setErrorMessage("");
     if (!name || !email || !password || !confirmPassword) {
       setErrorMessage("Please give all the details to Sign Up ");
       setTimeout(() => {
@@ -51,8 +61,7 @@ export const SignUp = () => {
       const userCredential = await createUserWithEmailAndPassword(
         auth,
         email,
-        password,
-        name
+        password
       );
 
       const user = userCredential.user;
@@ -62,27 +71,13 @@ export const SignUp = () => {
         email: user.email,
       });
     } catch (error) {
-      const errorCode = error.code;
-
-      if (errorCode === "auth/email-already-in-use") {
-        setErrorMessage(
-          "This email is already in use. Please use another email or login with this email."
-        );
-      }
-
-      if (errorCode === "auth/weak-password") {
-        setErrorMessage("Password should be at least 6 characters long.");
-      }
+      console.error("Sign up error:", error.message);
+      setErrorMessage(
+        SIGN_UP_ERRORS[error.code] ||
+          "An error occurred during sign up. Please try again later."
+      );
     }
   };
-
-  useEffect(() => {
-    auth.onAuthStateChanged((user) => {
-      if (user) {
-        navigate("/task_management");
-      }
-    });
-  });
 
   return (
     <>
@@ -111,12 +106,18 @@ export const SignUp = () => {
           </div>
 
           {/* Sign In Forms */}
-          <div className="w-full flex flex-col items-center gap-6 bg-white py-14 rounded-2xl">
+          <form
+            onSubmit={handleSignUp}
+            noValidate
+            className="w-full flex flex-col items-center gap-6 bg-white py-14 rounded-2xl"
+          >
             <input
               type="text"
               name="name"
               id="name"
               placeholder="Full Name"
+              aria-label="Full Name"
+              autoComplete="name"
               value={name}
               onChange={(event) => setName(event.target.value)}
               className="border-2 w-3/4 p-1.5 rounded-2xl focus:outline-2 focus:border-none focus:outline-[#2FE6CC]"
@@ -126,6 +127,8 @@ export const SignUp = () => {
               name="email"
               id="email"
               placeholder="Email"
+              aria-label="Email"
+              autoComplete="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               className="border-2 w-3/4 p-1.5 rounded-2xl focus:outline-2 focus:border-none focus:outline-[#2FE6CC]"
@@ -135,6 +138,8 @@ export const SignUp = () => {
               name="password"
               id="password"
               placeholder="Password"
+              aria-label="Password"
+              autoComplete="new-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               className="border-2 w-3/4 p-1.5 rounded-2xl focus:outline-2 focus:border-none focus:outline-[#2FE6CC]"
@@ -144,13 +149,15 @@ export const SignUp = () => {
               name="confirm-password"
               id="confirm-password"
               placeholder="Confirm Password"
+              aria-label="Confirm Password"
+              autoComplete="new-password"
               value={confirmPassword}
               onChange={(event) => setConfirmPassword(event.target.value)}
               className="border-2 w-3/4 p-1.5 rounded-2xl focus:outline-2 focus:border-none focus:outline-[#2FE6CC]"
             />
 
             <button
-              onClick={handleSignUp}
+              type="submit"
               className="bg-[#2FE6CC] w-2/4 cursor-pointer font-bold hover:text-[#2FE6CC] hover:bg-transparent hover:outline-[#2FE6CC] py-2 px-7 rounded-2xl outline-2 transition-all duration-500"
             >
               Sign Up
@@ -166,7 +173,7 @@ export const SignUp = () => {
                 <Link to={"/"}>Sign In</Link>
               </span>
             </p>
-          </div>
+          </form>
         </motion.div>
       </div>
     </>

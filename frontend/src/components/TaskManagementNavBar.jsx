@@ -1,5 +1,5 @@
 import { signOut } from "firebase/auth";
-import React, { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { FaAngleDown } from "react-icons/fa6";
 import { FiLogOut } from "react-icons/fi";
 import { IoMdContact } from "react-icons/io";
@@ -53,6 +53,7 @@ export const TaskManagementNavBar = ({ searchTitle, handleSearch }) => {
             id="search-bar-nav"
             className="border-none focus:outline-none w-full"
             placeholder="Search task title"
+            aria-label="Search task title"
             value={searchTitle}
             onChange={handleSearch}
           />

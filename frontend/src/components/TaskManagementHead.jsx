@@ -1,29 +1,32 @@
 import { useContext, useEffect, useState } from "react";
 import { IoSearch } from "react-icons/io5";
-import { MdAdd, MdOutlineSort } from "react-icons/md";
+import { MdAdd, MdFilterList } from "react-icons/md";
 import TaskContext from "../context/TaskContext";
 
+const FILTER_GROUPS = [
+  {
+    label: "Filter by Progress",
+    options: ["Not Started", "In Progress", "Completed"],
+  },
+  { label: "Filter by Priority", options: ["High", "Medium", "Low"] },
+];
+
 export const TaskManagementHead = ({
-  onSort,
-  onClearSort,
+  filter,
+  onFilterChange,
   searchTitle,
   handleSearch,
 }) => {
   const { setModalOpen, setEditTask } = useContext(TaskContext);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
-  const handleSort = (criteria) => {
-    onSort(criteria); // Pass the selected criteria to the parent component
+  const selectFilter = (option) => {
+    onFilterChange(option);
     setIsDropdownOpen(false); // Close the dropdown after selection
   };
 
-  const handleClearSort = () => {
-    onClearSort(); // Clear the sort
-    setIsDropdownOpen(false); // Close the dropdown
-  };
-
   const handleOutsideClick = (e) => {
-    if (!e.target.closest("#sort-dropdown")) {
+    if (!e.target.closest("#filter-dropdown")) {
       setIsDropdownOpen(false);
     }
   };
@@ -47,6 +50,7 @@ export const TaskManagementHead = ({
             id="search-bar"
             className="border-none focus:outline-none w-full"
             placeholder="Search task title"
+            aria-label="Search task title"
             value={searchTitle}
             onChange={handleSearch}
           />
@@ -55,66 +59,44 @@ export const TaskManagementHead = ({
           <h1 className="text-text-color text-2xl font-bold">
             Manage Your Task
           </h1>
-          <div id="sort-dropdown" className="flex items-center relative gap-7">
-            {/* Sort Button */}
+          <div id="filter-dropdown" className="flex items-center relative gap-7">
+            {/* Filter Button */}
             <button
               onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-              className="cursor-pointer relative"
+              aria-label="Filter tasks"
+              aria-expanded={isDropdownOpen}
+              className="cursor-pointer relative flex items-center gap-2 font-medium"
             >
-              <MdOutlineSort size={25} />
+              <MdFilterList size={25} />
+              {filter}
             </button>
 
-            {/* Sort Dropdown options */}
+            {/* Filter options */}
             {isDropdownOpen && (
               <div className="absolute top-10 right-30 md:right-40 w-[200px] md:w-full bg-white border border-gray-200 rounded-md shadow-lg z-50">
+                {FILTER_GROUPS.map(({ label, options }) => (
+                  <div key={label} className="p-2 border-b border-gray-200">
+                    <h3 className="font-semibold mb-2">{label}</h3>
+                    {options.map((option) => (
+                      <button
+                        key={option}
+                        onClick={() => selectFilter(option)}
+                        aria-pressed={filter === option}
+                        className={`block w-full text-left px-4 py-2 cursor-pointer hover:bg-gray-100 ${
+                          filter === option ? "bg-gray-100 font-bold" : ""
+                        }`}
+                      >
+                        {option}
+                      </button>
+                    ))}
+                  </div>
+                ))}
                 <div className="p-2">
-                  <h3 className="font-semibold mb-2">Sort by Progress</h3>
                   <button
-                    onClick={() => handleSort("Not Started")}
-                    className="block w-full text-left px-4 py-2 hover:bg-gray-100"
+                    onClick={() => selectFilter("")}
+                    className="block w-full text-left px-4 py-2 cursor-pointer hover:bg-gray-100 text-red-500"
                   >
-                    Not Started
-                  </button>
-                  <button
-                    onClick={() => handleSort("In Progress")}
-                    className="block w-full text-left px-4 py-2 hover:bg-gray-100"
-                  >
-                    In Progress
-                  </button>
-                  <button
-                    onClick={() => handleSort("Completed")}
-                    className="block w-full text-left px-4 py-2 hover:bg-gray-100"
-                  >
-                    Completed
-                  </button>
-                </div>
-                <div className="p-2 border-t border-gray-200">
-                  <h3 className="font-semibold mb-2">Sort by Priority</h3>
-                  <button
-                    onClick={() => handleSort("High")}
-                    className="block w-full text-left px-4 py-2 hover:bg-gray-100"
-                  >
-                    High
-                  </button>
-                  <button
-                    onClick={() => handleSort("Medium")}
-                    className="block w-full text-left px-4 py-2 hover:bg-gray-100"
-                  >
-                    Medium
-                  </button>
-                  <button
-                    onClick={() => handleSort("Low")}
-                    className="block w-full text-left px-4 py-2 hover:bg-gray-100"
-                  >
-                    Low
-                  </button>
-                </div>
-                <div className="p-2 border-t border-gray-200">
-                  <button
-                    onClick={handleClearSort}
-                    className="block w-full text-left px-4 py-2 hover:bg-gray-100 text-red-500"
-                  >
-                    Clear Sort
+                    Clear Filter
                   </button>
                 </div>
               </div>
@@ -125,6 +107,7 @@ export const TaskManagementHead = ({
                 setEditTask(null); // Resets edit task state
                 setModalOpen(true); // Opens modal for adding a new task
               }}
+              aria-label="New task"
               className="bg-button-bg md:hidden flex justify-center items-center gap-1 px-5 py-3 font-bold rounded-lg border-2 border-text-color cursor-pointer"
             >
               <MdAdd size={20} />

@@ -1,8 +1,8 @@
 import { signInWithEmailAndPassword } from "firebase/auth";
 import { motion } from "framer-motion";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import signin from "../assets/images/signin_img.png";
+import signin from "../assets/images/signin_img.webp";
 import { auth } from "../services/FirebaseConfig";
 
 export const SignIn = () => {
@@ -29,7 +29,9 @@ export const SignIn = () => {
     },
   };
 
-  const handleLogin = async () => {
+  const handleLogin = async (event) => {
+    event.preventDefault();
+    setErrorMessage("");
     if (!email || !password) {
       setErrorMessage("Please enter both email and password.");
       setTimeout(() => {
@@ -39,20 +41,14 @@ export const SignIn = () => {
     }
 
     try {
-      const userCredential = await signInWithEmailAndPassword(
-        auth,
-        email,
-        password
-      );
-      const user = userCredential.user;
-      const userName = user.displayName;
-      navigate("/task_management", { state: { name: userName } });
+      // GuestRoute moves on to the task page once the user is signed in
+      await signInWithEmailAndPassword(auth, email, password);
     } catch (error) {
       const errorCode = error.code;
 
       if (errorCode === "auth/invalid-credential") {
         setErrorMessage(
-          "Enterd email or password is wrong! Please check the credentials."
+          "Entered email or password is wrong! Please check the credentials."
         );
       } else if (errorCode === "auth/user-not-found") {
         setErrorMessage(
@@ -69,14 +65,6 @@ export const SignIn = () => {
       }
     }
   };
-
-  useEffect(() => {
-    auth.onAuthStateChanged(async (user) => {
-      if (user) {
-        navigate("/task_management");
-      }
-    });
-  });
 
   return (
     <>
@@ -105,12 +93,18 @@ export const SignIn = () => {
           </div>
 
           {/* Sign In Forms */}
-          <div className="w-full mt-5 flex flex-col items-center gap-6 bg-white py-14 rounded-2xl">
+          <form
+            onSubmit={handleLogin}
+            noValidate
+            className="w-full mt-5 flex flex-col items-center gap-6 bg-white py-14 rounded-2xl"
+          >
             <input
               type="email"
               name="email"
               id="email"
               placeholder="Email"
+              aria-label="Email"
+              autoComplete="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               className="border-2 w-3/4 py-1.5 px-2 rounded-2xl focus:outline-2 focus:border-none focus:outline-[#2FE6CC]"
@@ -120,6 +114,8 @@ export const SignIn = () => {
               name="password"
               id="password"
               placeholder="Password"
+              aria-label="Password"
+              autoComplete="current-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               className="border-2 w-3/4 py-1.5 px-2 rounded-2xl focus:outline-2 focus:border-none focus:outline-[#2FE6CC]"
@@ -131,7 +127,7 @@ export const SignIn = () => {
             </div>
 
             <button
-              onClick={handleLogin}
+              type="submit"
               className="bg-[#2FE6CC] w-2/4 cursor-pointer font-bold hover:text-[#2FE6CC] hover:bg-transparent hover:outline-[#2FE6CC] py-2 px-7 rounded-2xl outline-2 transition-all duration-500"
             >
               Sign In
@@ -142,12 +138,12 @@ export const SignIn = () => {
               </span>
             )}
             <p className="text-[#231C16] font-medium text-md">
-              Don't Have an Account?{" "}
+              Don&apos;t Have an Account?{" "}
               <span className="text-[#2FE6CC] font-medium underline cursor-pointer">
                 <Link to={"/signup"}>Sign Up</Link>
               </span>
             </p>
-          </div>
+          </form>
         </motion.div>
       </div>
     </>

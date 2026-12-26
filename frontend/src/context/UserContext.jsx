@@ -1,34 +1,55 @@
 import { onAuthStateChanged } from "firebase/auth";
-import { doc, getDoc } from "firebase/firestore";
-import React, { createContext, useEffect, useState } from "react";
+import { doc, onSnapshot } from "firebase/firestore";
+import { createContext, useEffect, useState } from "react";
 import { auth, db } from "../services/FirebaseConfig";
 
 const UserContext = createContext();
 
 export const UserProvider = ({ children }) => {
   const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      if (user) {
-        const userDoc = await getDoc(doc(db, "users", user.uid));
-        if (userDoc.exists()) {
-          setUser({
-            uid: user.uid,
-            email: user.email,
-            name: userDoc.data().name,
-          });
-        }
-      } else {
+    let stopProfile = () => {};
+
+    const stopAuth = onAuthStateChanged(auth, (account) => {
+      stopProfile();
+      stopProfile = () => {};
+      setLoading(false);
+
+      if (!account) {
         setUser(null);
+        return;
       }
+
+      setUser({ uid: account.uid, email: account.email, name: "" });
+      // Listen instead of reading once: during sign up the profile is written
+      // just after the account is created.
+      stopProfile = onSnapshot(
+        doc(db, "users", account.uid),
+        (profile) => {
+          if (profile.exists()) {
+            setUser({
+              uid: account.uid,
+              email: account.email,
+              name: profile.data().name,
+            });
+          }
+        },
+        (error) => console.error("Could not load profile:", error.message)
+      );
     });
 
-    return () => unsubscribe();
+    return () => {
+      stopProfile();
+      stopAuth();
+    };
   }, []);
 
   return (
-    <UserContext.Provider value={{ user }}>{children}</UserContext.Provider>
+    <UserContext.Provider value={{ user, loading }}>
+      {children}
+    </UserContext.Provider>
   );
 };
 
